@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -75,7 +75,7 @@ export default function BookTripPage() {
   const routesById = useMemo(() => Object.fromEntries(db.routes.map((r) => [r.id, r])), [db.routes]);
   const vehiclesById = useMemo(() => Object.fromEntries(db.vehicles.map((v) => [v.id, v])), [db.vehicles]);
 
-  const filterTrips = (fromCity, toCity, dateVal) => {
+const filterTrips = useCallback((fromCity, toCity, dateVal) => {
     return db.trips
       .filter((t) => {
         if (t.status === 'Cancelled' || t.status === 'Arrived') return false;
@@ -88,21 +88,19 @@ export default function BookTripPage() {
         return true;
       })
       .sort((a, b) => new Date(a.departureTime) - new Date(b.departureTime));
-  };
+    }, [db.trips, routesById, matchExactDate, periodFilter]);
+const outboundTrips = useMemo(
+  () => filterTrips(origin, destination, departureDate),
+  [origin, destination, departureDate, filterTrips]
+);
+const returnTrips = useMemo(() => {
+  if (tripType !== 'round-trip') return [];
 
-  const outboundTrips = useMemo(
-    () => filterTrips(origin, destination, departureDate),
-    [origin, destination, departureDate, matchExactDate, periodFilter, db.trips, routesById]
-  );
-
-  const returnTrips = useMemo(() => {
-    if (tripType !== 'round-trip') return [];
-    return filterTrips(destination, origin, returnDate).filter((t) => {
-      if (!selectedOutbound) return true;
-      return new Date(t.departureTime) > new Date(selectedOutbound.arrivalTime);
-    });
-  }, [tripType, destination, origin, returnDate, selectedOutbound, matchExactDate, periodFilter, db.trips, routesById]);
-
+  return filterTrips(destination, origin, returnDate).filter((t) => {
+    if (!selectedOutbound) return true;
+    return new Date(t.departureTime) > new Date(selectedOutbound.arrivalTime);
+  });
+}, [tripType, destination, origin, returnDate, selectedOutbound, filterTrips]);
   const resetSelection = () => {
     setSelectedOutbound(null);
     setSelectedReturn(null);
