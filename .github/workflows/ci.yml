@@ -56,6 +56,11 @@ jobs:
           name: translink-production-build
           path: dist/
 
+      - name: Verify Netlify account access
+        run: npx --yes netlify-cli sites:list
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+
       - name: Deploy to Netlify
         run: npx --yes netlify-cli deploy --prod --dir=dist --site="$NETLIFY_SITE_ID"
         env:
