@@ -1,4 +1,4 @@
-name: TransLink CI/CD Pipeline
+name: TransLink CI Pipeline
 
 on:
   push:
@@ -16,69 +16,26 @@ jobs:
   test-and-build:
     name: Run Tests and Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
-      # 1. Download repository source code
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Configure Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
-      # 3. Install all dependencies, including development dependencies
       - name: Install dependencies
-        run: npm ci --include=dev
+        run: npm ci
 
-      # 4. Run ESLint code quality checks
-      - name: Run code quality checks
+      - name: Run ESLint
         run: npm run lint
 
-      # 5. Run automated tests
       - name: Run automated tests
         run: npm run test:run
 
-      # 6. Build production application
       - name: Build production application
         run: npm run build
-
-      # 7. Upload production build for deployment
-      - name: Upload production build
-        uses: actions/upload-artifact@v4
-        with:
-          name: translink-production-build
-          path: dist/
-          retention-days: 1
-
-  deploy:
-    name: Deploy to Netlify
-    needs: test-and-build
-
-    # Deploy only after a successful push to main
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    runs-on: ubuntu-latest
-
-    steps:
-      # 1. Download the successful production build
-      - name: Download production build
-        uses: actions/download-artifact@v4
-        with:
-          name: translink-production-build
-          path: dist/
-
-      # 2. Verify Netlify account access
-      - name: Verify Netlify account access
-        run: npx --yes netlify-cli sites:list
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-
-      # 3. Deploy production application to Netlify
-      - name: Deploy to Netlify
-        run: npx --yes netlify-cli deploy --prod --dir=dist --site="$NETLIFY_SITE_ID"
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
